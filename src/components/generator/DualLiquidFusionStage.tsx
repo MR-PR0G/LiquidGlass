@@ -50,16 +50,16 @@ function createLiquidFusionPath(
   }
 
   // Viscous molten glass progression
-  const u = Math.pow(bridgeRatio, 1.35);
+  const u = Math.pow(bridgeRatio, 1.45);
 
   // Tangential attachment span along top & bottom edges
-  const blendW = Math.max(radius * 0.72, radius * (1.18 - u * 0.48));
+  const blendW = Math.max(radius * 0.78, radius * (1.22 - u * 0.48));
   const pTopLeft = Math.max(aLeft + radius, aRight - blendW);
   const pTopRight = Math.min(bRight - radius, bLeft + blendW);
   const midX = (aRight + bLeft) / 2;
 
   // Neck dip: deep concave waist when stretched, smoothly flattening to 0 at contact
-  const dipY = Math.max(0, radius * Math.pow(1 - u, 1.45) * 0.92);
+  const dipY = Math.max(0, radius * Math.pow(1 - u, 1.65) * 0.94);
 
   const spanLeft = midX - pTopLeft;
   const spanRight = pTopRight - midX;
@@ -111,7 +111,7 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
   const boxW = 145;
   const boxH = 68;
   const radius = Math.round(boxH / 2);
-  const threshold = 30; // Natural close-range molten glass activation
+  const threshold = 18; // Tighter close-range molten glass activation
 
   const clipId = useId().replace(/:/g, '_');
 
