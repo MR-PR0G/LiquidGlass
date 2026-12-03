@@ -74,7 +74,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         aria-hidden="true"
       >
         <div 
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full blur-[120px]"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full"
           style={{
             background: 'radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(56, 189, 248, 0.08) 35%, transparent 70%)',
           }}
@@ -99,9 +99,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           }`}
           style={{
             background: 'radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.5) 45%, rgba(200, 225, 255, 0.2) 70%, transparent 100%)',
-            boxShadow: '0 0 50px rgba(255, 255, 255, 0.45), inset 0 0 20px rgba(255, 255, 255, 0.7)',
+            boxShadow: '0 0 40px rgba(255, 255, 255, 0.40), inset 0 0 18px rgba(255, 255, 255, 0.65)',
             border: '1px solid rgba(255, 255, 255, 0.6)',
-            backdropFilter: 'blur(8px)',
           }}
           aria-hidden="true"
         />
@@ -109,7 +108,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         {/* Liquid Glass Logo WebGL Motion */}
         <div className="relative z-10 w-full h-[280px] sm:h-[340px] flex items-center justify-center overflow-hidden">
           <LiquidGlassLogo
-            logo="/mrprog-logo.png"
+            logo="./mrprog-logo.png"
             ending="logo"
             theme="light"
             background="#000000"
