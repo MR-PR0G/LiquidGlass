@@ -209,6 +209,19 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     } catch (_) {}
     if (activePointersRef.current.size === 0) {
       setActiveTarget(null);
+      // Gentle surface-tension snap when released very close to contact (< 8px gap)
+      setPosX((prev) => {
+        const left = Math.min(prev.a, prev.b);
+        const right = Math.max(prev.a, prev.b);
+        const currentGap = right - left - boxW;
+        if (currentGap > 0 && currentGap < 8) {
+          const mid = (left + right) / 2;
+          return prev.a <= prev.b
+            ? { a: mid - boxW / 2, b: mid + boxW / 2 }
+            : { a: mid + boxW / 2, b: mid - boxW / 2 };
+        }
+        return prev;
+      });
     }
   };
 
