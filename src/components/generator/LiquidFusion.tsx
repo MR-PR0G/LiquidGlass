@@ -14,7 +14,7 @@
  * - Specular border: Continuous glowing cyan rim tracing the entire liquid boundary
  */
 
-import React, { forwardRef, useEffect, useRef, useId } from 'react';
+import React, { forwardRef, useEffect, useRef } from 'react';
 
 export interface LiquidFusionProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -50,7 +50,6 @@ export function generateLiquidFusionPath(
   const w2 = Math.max(10, rightWidth);
   const w1 = Math.max(10, totalWidth - w2 - gap);
   const x2 = w1 + gap;
-  const yMid = height / 2;
 
   // 1. Fully separated when gap >= threshold (Two 100% distinct rounded cards)
   if (gap >= threshold) {
@@ -118,16 +117,6 @@ export function generateLiquidFusionPath(
 }
 
 /**
- * Ultra-Lightweight Closed-Form Fluid Deceleration Curve.
- * 0.0001ms evaluation time, zero CPU load, identical to cubic-bezier(0.16, 1, 0.3, 1).
- */
-function liquidFluidEase(t: number): number {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  return 1 - Math.pow(1 - t, 3.2);
-}
-
-/**
  * LiquidFusionContainer:
  * 120 FPS Direct-DOM Hardware Interpolation with Fluid Synchronized Dynamics.
  */
@@ -155,19 +144,6 @@ export const LiquidFusionContainer = forwardRef<HTMLDivElement, LiquidFusionProp
     const defaultRightW = typeof rightWidth === 'number' ? rightWidth : (isFusing ? 58 : 76);
     const currentRightWRef = useRef(defaultRightW);
     const animRef = useRef<number | null>(null);
-    const gradId = useId().replace(/:/g, '_');
-
-    // Pure Direct SVG path update (zero layout thrashing, zero style mutations)
-    const renderPath = (gapVal: number, rightWVal: number) => {
-      const width = dimsRef.current.width;
-      const height = dimsRef.current.height;
-      if (width <= 0 || height <= 0) return;
-
-      const d = generateLiquidFusionPath(width, rightWVal, height, gapVal, radius, threshold);
-      if (pathRef.current) {
-        pathRef.current.setAttribute('d', d);
-      }
-    };
 
     // 1. Passive ResizeObserver: Update path dimensions with zero CPU overhead
     useEffect(() => {

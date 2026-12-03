@@ -5,7 +5,6 @@ import { generateNodeReactCode, generateSeparatedExportCode } from '../../utils/
 import { createSolidEngine } from '../shape-physics/solid-engine';
 import { shapeDefaults } from '../shape-physics/shape-settings';
 import { LiquidGlassNavbar } from '../navbar';
-import { LiquidFusionContainer } from './LiquidFusion';
 import { DualLiquidFusionStage } from './DualLiquidFusionStage';
 import { 
   Sliders, 
@@ -37,7 +36,8 @@ import {
   SkipForward,
   SkipBack,
   Link2, 
-  Unlink 
+  Unlink,
+  Palette
 } from 'lucide-react';
 
 interface InteractiveGlassSandboxProps {
@@ -77,7 +77,6 @@ export const InteractiveGlassSandbox: React.FC<InteractiveGlassSandboxProps> = (
   const fileInputRef = useRef<HTMLInputElement>(null);
   const customImageElementRef = useRef<HTMLImageElement | null>(null);
   const [innerContentMode, setInnerContentMode] = useState<'text' | 'nav' | 'player' | 'fusion'>(urlMode || 'nav');
-  const [isFusingDemo, setIsFusingDemo] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(true);
   const [shadowTone, setShadowTone] = useState<ShadowTone>('dark');
   const [isShadowInverted, setIsShadowInverted] = useState(false);
