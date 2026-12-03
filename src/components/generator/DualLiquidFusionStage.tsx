@@ -223,10 +223,9 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
             <path d={fusionPath} />
           </clipPath>
           <linearGradient id="specularRim" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.80)" />
-            <stop offset="35%" stopColor="rgba(34, 211, 238, 0.55)" />
-            <stop offset="65%" stopColor="rgba(56, 189, 248, 0.65)" />
-            <stop offset="100%" stopColor="rgba(255, 255, 255, 0.55)" />
+            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.48)" />
+            <stop offset="45%" stopColor="rgba(255, 255, 255, 0.14)" />
+            <stop offset="100%" stopColor="rgba(255, 255, 255, 0.36)" />
           </linearGradient>
         </defs>
       </svg>
@@ -297,7 +296,7 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
           />
         </div>
 
-        {/* Layer 2: Continuous Glowing Specular Rim Contour */}
+        {/* Layer 2: Continuous Subtle Glass Specular Rim Contour */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-10"
           style={{ width: `${stageW}px`, height: `${boxH}px` }}
@@ -306,10 +305,10 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
             d={fusionPath}
             fill="none"
             stroke="url(#specularRim)"
-            strokeWidth={1.45}
+            strokeWidth={1.15}
             style={{
               filter: isBridged
-                ? `drop-shadow(0 0 ${Math.round(6 + bridgeRatio * 8)}px rgba(6, 182, 212, ${(0.35 + bridgeRatio * 0.25).toFixed(2)}))`
+                ? `drop-shadow(0 0 ${Math.round(4 + bridgeRatio * 4)}px rgba(255, 255, 255, ${(0.12 + bridgeRatio * 0.12).toFixed(2)}))`
                 : 'none',
               transition: activeTarget ? 'none' : 'filter 240ms ease',
             }}
