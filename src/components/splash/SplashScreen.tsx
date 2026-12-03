@@ -56,7 +56,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   useEffect(() => {
     const timer = setTimeout(() => {
       triggerExit();
-    }, 1650);
+    }, 2400);
 
     return () => clearTimeout(timer);
   }, [triggerExit]);
@@ -110,12 +110,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <LiquidGlassLogo
             logo="./mrprog-logo.png"
             ending="logo"
-            theme="light"
+            theme="dark"
             background="#000000"
             logoColor="original"
             tileColor="#080c14"
             depth={2.9}
-            speed={1.35}
+            speed={1.6}
             style={{ width: '100%', height: '100%' }}
             onFinish={handleLogoFinish}
           />
