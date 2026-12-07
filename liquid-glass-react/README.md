@@ -35,10 +35,6 @@ No more cloudy, flat `backdrop-filter: blur()` plastic.
   </a>
 </p>
 
-<p align="center">
-  <a href="https://mr-pr0g.github.io/LiquidGlass/"><strong>👉 Click to open the Interactive Live Demo 👈</strong></a>
-</p>
-
 </div>
 
 ---
@@ -52,9 +48,9 @@ No more cloudy, flat `backdrop-filter: blur()` plastic.
 
 ## ✨ Why Liquid Glass?
 
-Most "glassmorphism" tutorials tell you to slap `backdrop-filter: blur(10px)` on a semi-transparent div. But that doesn't look like real glass — it looks like foggy plastic.
+Forget flat, cloudy `backdrop-filter: blur()` divs that look like frosted plastic. **Real glass bends light, splits wavelengths, and responds like living fluid.**
 
-In the real world, glass **bends light**:
+Engineered from physical Snell ray-tracing equations, **Liquid Glass** brings genuine optical refraction and 120 FPS fluid dynamics straight to your React & Web apps:
 
 * 🌊 **True Optical Refraction**: Background elements stretch, curve, and magnify along the edges based on Snell's law.
 * ⚡ **Instant Sub-Millisecond Rendering (< 0.8ms)**: Ray tracing runs in a single-pass WebGL2 shader with zero CPU overhead, rendering instantly at 120 FPS. The engine suspends automatically when idle to preserve mobile battery life.
@@ -395,7 +391,14 @@ export function AudioPlayer() {
 
 ---
 
-## 📄 License
+## 🛠️ Diagnostics & Debug Mode
 
-Created by **[MR PROG](https://github.com/MR-PR0G)**.  
-Distributed under the **MIT License**. Free for personal and commercial projects.
+Need to inspect live GPU performance or WebGL2 compatibility in the studio? Append `?debug=true` to the demo URL (`https://mr-pr0g.github.io/LiquidGlass/?debug=true`) to view real-time FPS, DPR, and GPU renderer diagnostics. The studio also includes a built-in Error Boundary for graceful recovery on restricted environments.
+
+---
+
+## ⭐ Support & License
+
+If **Liquid Glass** brings a spark of realism to your interface, **give this repository a ⭐ Star on GitHub** — it helps more developers discover the project!
+
+Crafted with care & physics by **[MR PROG](https://github.com/MR-PR0G)** • Distributed under the **MIT License** (free for personal & commercial use).
