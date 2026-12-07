@@ -814,7 +814,9 @@ function initLiquidGlass(containerSelector = '#liquid-glass-capsule') {
 
   const rawH = container.offsetHeight || ${config.height};
   const restingHeight = Math.max(36, rawH - 16);
-  const restingWidth = Math.round(restingHeight * 1.67);
+  const restingWidth = Math.round(restingHeight * 1.76);
+  const grabbedHeight = Math.round(restingHeight * 1.44);
+  const grabbedWidth = Math.round(restingWidth * 1.44);
   if (lens) {
     lens.style.height = restingHeight + 'px';
     lens.style.width = restingWidth + 'px';
@@ -868,6 +870,21 @@ function initLiquidGlass(containerSelector = '#liquid-glass-capsule') {
   let dragStartX = 0;
   let dragStartCenterX = 0;
   let animId = null;
+  let transitionRaf = null;
+
+  function kickTransitionRender(ms = 420) {
+    if (transitionRaf) cancelAnimationFrame(transitionRaf);
+    const start = performance.now();
+    function tick(now) {
+      updateOptics(currentCenterX);
+      if (now - start < ms) {
+        transitionRaf = requestAnimationFrame(tick);
+      } else {
+        transitionRaf = null;
+      }
+    }
+    transitionRaf = requestAnimationFrame(tick);
+  }
 
   function getSlotCenter(idx) {
     if (!tabs.length) return 0;
@@ -919,8 +936,9 @@ function initLiquidGlass(containerSelector = '#liquid-glass-capsule') {
           const edgeFactor = Math.pow(Math.abs(clampedU), 1.20);
           const rimFade = absU < 0.70 ? 1.0 : Math.cos(((absU - 0.70) / 0.30) * (Math.PI / 2));
 
-          const microStretchX = 1.0 + edgeFactor * 0.16;
-          const microCompressY = 1.0 - edgeFactor * 0.06;
+          const baseScale = isDraggingLens ? 1.10 : 1.00;
+          const microStretchX = baseScale * (1.0 + edgeFactor * 0.16);
+          const microCompressY = baseScale * (1.0 - edgeFactor * 0.06);
           const microPullX = signedEdge * 2.8;
           const domeCurvatureY = -edgeFactor * 8.0;
           const domeCurvatureX = signedEdge * 9.0;
@@ -970,6 +988,9 @@ function initLiquidGlass(containerSelector = '#liquid-glass-capsule') {
       dragStartX = e.clientX;
       dragStartCenterX = currentCenterX;
       if (animId) cancelAnimationFrame(animId);
+      lens.style.width = grabbedWidth + 'px';
+      lens.style.height = grabbedHeight + 'px';
+      kickTransitionRender(420);
       e.stopPropagation();
     });
 
@@ -989,6 +1010,9 @@ function initLiquidGlass(containerSelector = '#liquid-glass-capsule') {
       if (!isDraggingLens) return;
       isDraggingLens = false;
       try { lens.releasePointerCapture(e.pointerId); } catch (_) {}
+      lens.style.width = restingWidth + 'px';
+      lens.style.height = restingHeight + 'px';
+      kickTransitionRender(420);
       const slotW = nav.offsetWidth / tabs.length;
       const nearestIdx = Math.max(0, Math.min(tabs.length - 1, Math.round((currentCenterX / slotW) - 0.5)));
       snapToTab(nearestIdx);
@@ -1171,13 +1195,12 @@ ${css}
   <!-- Background Canvas for Real Snell Optical Ray-Tracing -->
   <canvas id="backdrop-canvas"></canvas>
 
-  <!-- Demo HUD Switcher -->
+  <!-- Classic Minimal Demo HUD -->
   <div class="demo-hud">
     <span class="brand">MR PROG</span>
-    <span>LIQUID GLASS</span>
-    <button onclick="cyclePattern()">Switch Backdrop ⚡</button>
-    <button onclick="document.getElementById('file-upload').click()">Upload Image 📁</button>
-    <input type="file" id="file-upload" accept="image/*" style="display:none" onchange="loadCustomImage(this)" />
+    <span style="opacity:0.35">•</span>
+    <span>Liquid Glass</span>
+    <button onclick="cyclePattern()">Switch Backdrop</button>
   </div>
 
   <!-- Draggable Capsule Wrapper -->
@@ -1195,32 +1218,12 @@ ${js}
     const backdropCtx = backdropCanvas.getContext('2d');
     let currentPatternIdx = 0;
     const patterns = ['cross', 'stripes', 'typography'];
-    let userImg = null;
     let glassEngine = null;
 
     function cyclePattern() {
       currentPatternIdx = (currentPatternIdx + 1) % patterns.length;
       drawBackdrop();
       if (glassEngine) glassEngine.updateTexture();
-    }
-
-    function loadCustomImage(input) {
-      const file = input.files && input.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            userImg = img;
-            if (!patterns.includes('image')) patterns.push('image');
-            currentPatternIdx = patterns.indexOf('image');
-            drawBackdrop();
-            if (glassEngine) glassEngine.updateTexture();
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      }
     }
 
     function drawBackdrop() {
@@ -1299,8 +1302,6 @@ ${js}
         backdropCtx.beginPath();
         backdropCtx.arc(cx, cy, 340, 0, Math.PI * 2);
         backdropCtx.fill();
-      } else if (mode === 'image' && userImg) {
-        backdropCtx.drawImage(userImg, 0, 0, w, h);
       }
     }
 
