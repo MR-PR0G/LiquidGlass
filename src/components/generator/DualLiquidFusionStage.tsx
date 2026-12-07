@@ -11,27 +11,44 @@ interface DualLiquidFusionStageProps {
   borderColorRgba: string;
 }
 
+interface BoxDims {
+  w: number;
+  h: number;
+}
+
 /**
- * Computes a smooth, metaball-inspired Young-Laplace capillary meniscus path.
- * Supports full pass-through: if the two capsules overlap (bLeft <= aRight),
- * they coalesce into a single continuous molten glass body and pinch off cleanly
- * as they separate on either side.
+ * Computes a smooth, metaball-inspired Young-Laplace capillary meniscus path
+ * where each capsule's physical glass geometry (width & height) responds
+ * independently to elastic squash-and-stretch wobble.
  */
 function createLiquidFusionPath(
   x1: number,
   x2: number,
-  boxW: number,
-  boxH: number,
-  radius: number,
+  dims1: BoxDims,
+  dims2: BoxDims,
+  baseBoxH: number,
+  padY: number,
   threshold: number
-): { path: string; isBridged: boolean; bridgeRatio: number; midX: number; dipY: number } {
-  const leftX = Math.min(x1, x2);
-  const rightX = Math.max(x1, x2);
+): { path: string; isBridged: boolean; bridgeRatio: number; midX: number } {
+  const aIsLeft = x1 <= x2;
+  const leftX = aIsLeft ? x1 : x2;
+  const rightX = aIsLeft ? x2 : x1;
+  const leftDims = aIsLeft ? dims1 : dims2;
+  const rightDims = aIsLeft ? dims2 : dims1;
 
-  const aLeft = leftX - boxW / 2;
-  const aRight = leftX + boxW / 2;
-  const bLeft = rightX - boxW / 2;
-  const bRight = rightX + boxW / 2;
+  const cy = padY + baseBoxH / 2;
+
+  const aLeft = leftX - leftDims.w / 2;
+  const aRight = leftX + leftDims.w / 2;
+  const aTop = cy - leftDims.h / 2;
+  const aBot = cy + leftDims.h / 2;
+  const rA = Math.round(leftDims.h / 2);
+
+  const bLeft = rightX - rightDims.w / 2;
+  const bRight = rightX + rightDims.w / 2;
+  const bTop = cy - rightDims.h / 2;
+  const bBot = cy + rightDims.h / 2;
+  const rB = Math.round(rightDims.h / 2);
 
   const gap = Math.max(0, bLeft - aRight);
   const isBridged = gap < threshold;
@@ -39,54 +56,59 @@ function createLiquidFusionPath(
   const midX = (aRight + bLeft) / 2;
 
   if (!isBridged) {
-    const pillA = `M ${aLeft + radius} 0 L ${aRight - radius} 0 Q ${aRight} 0 ${aRight} ${radius} L ${aRight} ${boxH - radius} Q ${aRight} ${boxH} ${aRight - radius} ${boxH} L ${aLeft + radius} ${boxH} Q ${aLeft} ${boxH} ${aLeft} ${boxH - radius} L ${aLeft} ${radius} Q ${aLeft} 0 ${aLeft + radius} 0 Z`;
-    const pillB = `M ${bLeft + radius} 0 L ${bRight - radius} 0 Q ${bRight} 0 ${bRight} ${radius} L ${bRight} ${boxH - radius} Q ${bRight} ${boxH} ${bRight - radius} ${boxH} L ${bLeft + radius} ${boxH} Q ${bLeft} ${boxH} ${bLeft} ${boxH - radius} L ${bLeft} ${radius} Q ${bLeft} 0 ${bLeft + radius} 0 Z`;
-    return { path: `${pillA} ${pillB}`, isBridged: false, bridgeRatio: 0, midX, dipY: radius };
+    const pillA = `M ${aLeft + rA} ${aTop} L ${aRight - rA} ${aTop} Q ${aRight} ${aTop} ${aRight} ${aTop + rA} L ${aRight} ${aBot - rA} Q ${aRight} ${aBot} ${aRight - rA} ${aBot} L ${aLeft + rA} ${aBot} Q ${aLeft} ${aBot} ${aLeft} ${aBot - rA} L ${aLeft} ${aTop + rA} Q ${aLeft} ${aTop} ${aLeft + rA} ${aTop} Z`;
+    const pillB = `M ${bLeft + rB} ${bTop} L ${bRight - rB} ${bTop} Q ${bRight} ${bTop} ${bRight} ${bTop + rB} L ${bRight} ${bBot - rB} Q ${bRight} ${bBot} ${bRight - rB} ${bBot} L ${bLeft + rB} ${bBot} Q ${bLeft} ${bBot} ${bLeft} ${bBot - rB} L ${bLeft} ${bTop + rB} Q ${bLeft} ${bTop} ${bLeft + rB} ${bTop} Z`;
+    return { path: `${pillA} ${pillB}`, isBridged: false, bridgeRatio: 0, midX };
   }
 
   // Fully coalesced (touching or passing through one another)
   if (gap <= 0.5) {
-    const singlePill = `M ${aLeft + radius} 0 L ${bRight - radius} 0 Q ${bRight} 0 ${bRight} ${radius} L ${bRight} ${boxH - radius} Q ${bRight} ${boxH} ${bRight - radius} ${boxH} L ${aLeft + radius} ${boxH} Q ${aLeft} ${boxH} ${aLeft} ${boxH - radius} L ${aLeft} ${radius} Q ${aLeft} 0 ${aLeft + radius} 0 Z`;
-    return { path: singlePill, isBridged: true, bridgeRatio: 1, midX, dipY: 0 };
+    const top = Math.min(aTop, bTop);
+    const bot = Math.max(aBot, bBot);
+    const r = Math.round((bot - top) / 2);
+    const singlePill = `M ${aLeft + r} ${top} L ${bRight - r} ${top} Q ${bRight} ${top} ${bRight} ${top + r} L ${bRight} ${bot - r} Q ${bRight} ${bot} ${bRight - r} ${bot} L ${aLeft + r} ${bot} Q ${aLeft} ${bot} ${aLeft} ${bot - r} L ${aLeft} ${top + r} Q ${aLeft} ${top} ${aLeft + r} ${top} Z`;
+    return { path: singlePill, isBridged: true, bridgeRatio: 1, midX };
   }
 
   // Viscous molten glass catenoid bridge with organic S-curve neck
   const u = Math.pow(bridgeRatio, 1.35);
-  const blendW = Math.max(radius * 0.90, radius * (1.32 - u * 0.42));
-  const pTopLeft = Math.max(aLeft + radius, aRight - blendW);
-  const pTopRight = Math.min(bRight - radius, bLeft + blendW);
+  const avgR = (rA + rB) * 0.5;
+  const blendW = Math.max(avgR * 0.90, avgR * (1.32 - u * 0.42));
+  const pTopLeft = Math.max(aLeft + rA, aRight - blendW);
+  const pTopRight = Math.min(bRight - rB, bLeft + blendW);
 
-  // Smooth concave waist that thins gracefully into a filament before pinch-off
-  const dipY = Math.max(0, radius * Math.pow(1 - u, 1.45) * 0.94);
+  const dip = Math.max(0, avgR * Math.pow(1 - u, 1.45) * 0.94);
+  const topMidY = (aTop + bTop) * 0.5 + dip;
+  const botMidY = (aBot + bBot) * 0.5 - dip;
 
   const spanLeft = Math.max(1, midX - pTopLeft);
   const spanRight = Math.max(1, pTopRight - midX);
 
-  let d = `M ${aLeft + radius} 0 `;
-  d += `L ${pTopLeft} 0 `;
+  let d = `M ${aLeft + rA} ${aTop} `;
+  d += `L ${pTopLeft} ${aTop} `;
 
   // Top hyperbolic meniscus bridge
-  d += `C ${pTopLeft + spanLeft * 0.56} 0, ${midX - spanLeft * 0.28} ${dipY}, ${midX} ${dipY} `;
-  d += `C ${midX + spanRight * 0.28} ${dipY}, ${pTopRight - spanRight * 0.56} 0, ${pTopRight} 0 `;
+  d += `C ${pTopLeft + spanLeft * 0.56} ${aTop}, ${midX - spanLeft * 0.28} ${topMidY}, ${midX} ${topMidY} `;
+  d += `C ${midX + spanRight * 0.28} ${topMidY}, ${pTopRight - spanRight * 0.56} ${bTop}, ${pTopRight} ${bTop} `;
 
   // Right capsule outer cap
-  d += `L ${bRight - radius} 0 `;
-  d += `Q ${bRight} 0 ${bRight} ${radius} `;
-  d += `L ${bRight} ${boxH - radius} `;
-  d += `Q ${bRight} ${boxH} ${bRight - radius} ${boxH} `;
-  d += `L ${pTopRight} ${boxH} `;
+  d += `L ${bRight - rB} ${bTop} `;
+  d += `Q ${bRight} ${bTop} ${bRight} ${bTop + rB} `;
+  d += `L ${bRight} ${bBot - rB} `;
+  d += `Q ${bRight} ${bBot} ${bRight - rB} ${bBot} `;
+  d += `L ${pTopRight} ${bBot} `;
 
   // Bottom hyperbolic meniscus bridge
-  d += `C ${pTopRight - spanRight * 0.56} ${boxH}, ${midX + spanRight * 0.28} ${boxH - dipY}, ${midX} ${boxH - dipY} `;
-  d += `C ${midX - spanLeft * 0.28} ${boxH - dipY}, ${pTopLeft + spanLeft * 0.56} ${boxH}, ${pTopLeft} ${boxH} `;
+  d += `C ${pTopRight - spanRight * 0.56} ${bBot}, ${midX + spanRight * 0.28} ${botMidY}, ${midX} ${botMidY} `;
+  d += `C ${midX - spanLeft * 0.28} ${botMidY}, ${pTopLeft + spanLeft * 0.56} ${aBot}, ${pTopLeft} ${aBot} `;
 
   // Left capsule outer cap
-  d += `L ${aLeft + radius} ${boxH} `;
-  d += `Q ${aLeft} ${boxH} ${aLeft} ${boxH - radius} `;
-  d += `L ${aLeft} ${radius} `;
-  d += `Q ${aLeft} 0 ${aLeft + radius} 0 Z`;
+  d += `L ${aLeft + rA} ${aBot} `;
+  d += `Q ${aLeft} ${aBot} ${aLeft} ${aBot - rA} `;
+  d += `L ${aLeft} ${aTop + rA} `;
+  d += `Q ${aLeft} ${aTop} ${aLeft + rA} ${aTop} Z`;
 
-  return { path: d, isBridged: true, bridgeRatio, midX, dipY };
+  return { path: d, isBridged: true, bridgeRatio, midX };
 }
 
 export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
@@ -103,6 +125,8 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
   // Responsive capsule sizing based on available stage width
   const boxW = stageWidth >= 740 ? 172 : stageWidth >= 520 ? 152 : 124;
   const boxH = stageWidth >= 740 ? 76 : stageWidth >= 520 ? 68 : 58;
+  const padY = 14; // Vertical headroom for elastic glass squash & stretch
+  const totalH = boxH + padY * 2;
   const radius = Math.round(boxH / 2);
   const threshold = Math.round(boxH * 0.44);
   const maxTravel = Math.max(120, Math.round((stageWidth - boxW) / 2 - 10));
@@ -110,7 +134,7 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
   const [posX, setPosX] = useState({ a: -96, b: 96 });
   const [activeTarget, setActiveTarget] = useState<'a' | 'b' | null>(null);
 
-  // Independent wobble per capsule so moving one NEVER shakes the other
+  // Independent physical glass wobble per capsule
   const [wobbleA, setWobbleA] = useState({ scaleX: 1, scaleY: 1 });
   const [wobbleB, setWobbleB] = useState({ scaleX: 1, scaleY: 1 });
 
@@ -135,22 +159,22 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  const triggerBoxWobble = (target: 'a' | 'b', intensity = 0.07) => {
+  const triggerBoxWobble = (target: 'a' | 'b', intensity = 0.085) => {
     const ref = target === 'a' ? animARef : animBRef;
     const setter = target === 'a' ? setWobbleA : setWobbleB;
     if (ref.current) cancelAnimationFrame(ref.current);
     const startTime = performance.now();
-    const duration = 460;
+    const duration = 480;
 
     const step = (now: number) => {
       const progress = Math.min(1, (now - startTime) / duration);
-      const decay = Math.exp(-progress * 5.0);
-      const wave = Math.sin(progress * Math.PI * 4.0);
+      const decay = Math.exp(-progress * 4.8);
+      const wave = Math.sin(progress * Math.PI * 4.2);
       const offset = intensity * decay * wave;
 
       setter({
         scaleX: 1 + offset * 1.15,
-        scaleY: 1 - offset * 0.85,
+        scaleY: 1 - offset * 0.90,
       });
 
       if (progress < 1) {
@@ -163,8 +187,11 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     ref.current = requestAnimationFrame(step);
   };
 
-  const stageMinX = Math.min(posX.a, posX.b) - boxW / 2;
-  const stageMaxX = Math.max(posX.a, posX.b) + boxW / 2;
+  const dimsA: BoxDims = { w: boxW * wobbleA.scaleX, h: boxH * wobbleA.scaleY };
+  const dimsB: BoxDims = { w: boxW * wobbleB.scaleX, h: boxH * wobbleB.scaleY };
+
+  const stageMinX = Math.min(posX.a - dimsA.w / 2, posX.b - dimsB.w / 2);
+  const stageMaxX = Math.max(posX.a + dimsA.w / 2, posX.b + dimsB.w / 2);
   const stageW = Math.max(boxW, stageMaxX - stageMinX);
 
   const localA = posX.a - stageMinX;
@@ -173,13 +200,14 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
   const { path: fusionPath, isBridged, bridgeRatio, midX } = createLiquidFusionPath(
     localA,
     localB,
-    boxW,
+    dimsA,
+    dimsB,
     boxH,
-    radius,
+    padY,
     threshold
   );
 
-  // Trigger realistic surface-tension recoil ONLY at the moment of coalescence or pinch-off
+  // Trigger physical glass-body recoil ONLY at the moment of coalescence or pinch-off
   useEffect(() => {
     if (isBridged !== wasBridgedRef.current) {
       const primary = lastMovedRef.current;
@@ -223,7 +251,6 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     const dx = e.clientX - pointerData.startClientX;
     const clamped = Math.max(-maxTravel, Math.min(maxTravel, pointerData.startPos + dx));
 
-    // Free pass-through: capsules can slide through each other from left to right and detach on the other side
     setPosX((prev) =>
       pointerData.target === 'a'
         ? { ...prev, a: clamped }
@@ -238,7 +265,6 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     } catch (_) {}
     if (activePointersRef.current.size === 0) {
       setActiveTarget(null);
-      // Gentle surface-tension coalescence snap when released very close to contact on either side
       setPosX((prev) => {
         const left = Math.min(prev.a, prev.b);
         const right = Math.max(prev.a, prev.b);
@@ -269,10 +295,6 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
             <stop offset="45%" stopColor="rgba(255, 255, 255, 0.14)" />
             <stop offset="100%" stopColor="rgba(255, 255, 255, 0.38)" />
           </linearGradient>
-          <radialGradient id="meniscusCaustic" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(255, 255, 255, 0.22)" />
-            <stop offset="100%" stopColor="rgba(255, 255, 255, 0)" />
-          </radialGradient>
         </defs>
       </svg>
 
@@ -280,12 +302,12 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
         className="relative flex items-center pointer-events-auto"
         style={{
           width: `${stageW}px`,
-          height: `${boxH}px`,
+          height: `${totalH}px`,
           transform: `translate3d(${stageMinX + stageW / 2}px, 0, 0)`,
           willChange: 'width, transform',
         }}
       >
-        {/* Layer 1: True WebGL Physical Snell Refraction masked to unified molten boundary */}
+        {/* Layer 1: True WebGL Physical Snell Refraction masked to wobbling molten glass boundary */}
         <div
           className="absolute inset-0 w-full h-full pointer-events-none"
           style={{
@@ -343,8 +365,10 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
           {/* Subtle optical caustic sheen concentrated at the meniscus neck when bridging */}
           {isBridged && (
             <div
-              className="absolute top-0 bottom-0 pointer-events-none"
+              className="absolute pointer-events-none"
               style={{
+                top: `${padY}px`,
+                bottom: `${padY}px`,
                 left: `${midX - boxH * 0.45}px`,
                 width: `${boxH * 0.9}px`,
                 background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.14) 0%, transparent 72%)',
@@ -357,7 +381,7 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
         {/* Layer 2: Continuous Subtle Glass Specular Rim Contour */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-10"
-          style={{ width: `${stageW}px`, height: `${boxH}px` }}
+          style={{ width: `${stageW}px`, height: `${totalH}px` }}
         >
           <path
             d={fusionPath}
@@ -373,7 +397,7 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
           />
         </svg>
 
-        {/* Layer 3: Independent Glass Cores (each wobbles independently, zero cross-shake) */}
+        {/* Layer 3: Interactive Glass Cores (labels stay centered inside their wobbling glass body) */}
         <div
           onPointerDown={startDrag('a')}
           onPointerMove={onDragMove}
@@ -381,13 +405,10 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
           onPointerCancel={stopDrag}
           className="absolute z-20 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none"
           style={{
-            left: `${localA - boxW / 2}px`,
-            top: 0,
-            width: `${boxW}px`,
+            left: `${localA - dimsA.w / 2}px`,
+            top: `${padY}px`,
+            width: `${dimsA.w}px`,
             height: `${boxH}px`,
-            transform: `scale(${wobbleA.scaleX}, ${wobbleA.scaleY})`,
-            transformOrigin: 'center center',
-            willChange: 'transform, left',
           }}
           title="Drag Glass A freely across or away from Glass B"
         >
@@ -406,13 +427,10 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
           onPointerCancel={stopDrag}
           className="absolute z-20 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none"
           style={{
-            left: `${localB - boxW / 2}px`,
-            top: 0,
-            width: `${boxW}px`,
+            left: `${localB - dimsB.w / 2}px`,
+            top: `${padY}px`,
+            width: `${dimsB.w}px`,
             height: `${boxH}px`,
-            transform: `scale(${wobbleB.scaleX}, ${wobbleB.scaleY})`,
-            transformOrigin: 'center center',
-            willChange: 'transform, left',
           }}
           title="Drag Glass B freely across or away from Glass A"
         >
