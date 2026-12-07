@@ -2646,7 +2646,7 @@ import '@mr-prog/liquid-glass/liquid-glass.css';
                 <BookOpen size={16} className="text-cyan-400" />
                 <h4 className="font-mono text-xs sm:text-sm font-bold text-white tracking-wide flex items-center gap-2">
                   <span>LIQUID GLASS TECHNICAL DOCUMENTATION</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white font-mono font-bold">v0.2.8</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white font-mono font-bold">v0.3.1</span>
                 </h4>
               </div>
               <button 
@@ -2736,8 +2736,12 @@ import '@mr-prog/liquid-glass/liquid-glass.css';
                       <code className="text-cyan-300 block select-all">&lt;LiquidGlass mode="player" /&gt;</code>
                     </div>
                     <div className="p-2 rounded-lg bg-black/60 border border-white/10 space-y-1">
-                      <span className="text-zinc-400 text-[10px]">4. Optical Container with Custom Children:</span>
-                      <code className="text-cyan-300 block select-all">&lt;LiquidGlass&gt;&lt;YourComponent /&gt;&lt;/LiquidGlass&gt;</code>
+                      <span className="text-zinc-400 text-[10px]">4. Optical Container with Real DOM Backdrop:</span>
+                      <code className="text-cyan-300 block select-all">&lt;LiquidGlass backdrop=&#123;pageBgRef&#125;&gt;&lt;YourUI /&gt;&lt;/LiquidGlass&gt;</code>
+                    </div>
+                    <div className="p-2 rounded-lg bg-black/60 border border-white/10 space-y-1 md:col-span-2">
+                      <span className="text-zinc-400 text-[10px]">5. Molten Liquid Fusion (Capillary Meniscus Coalescence):</span>
+                      <code className="text-cyan-300 block select-all">&lt;LiquidFusionContainer isFusing=&#123;isFused&#125; radius=&#123;20&#125;&gt;...&lt;/LiquidFusionContainer&gt;</code>
                     </div>
                   </div>
                 </div>

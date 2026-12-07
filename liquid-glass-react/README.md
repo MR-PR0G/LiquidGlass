@@ -95,6 +95,35 @@ export default function App() {
 }
 ```
 
+
+### Refracting Your Real Page Background (`backdrop` ref)
+
+Pass a React `ref` pointing to any underlying `<div>`, image container, or `<canvas>` so the WebGL2 Snell ray-tracer bends your real UI behind the glass:
+
+```tsx
+import { useRef } from 'react';
+import { LiquidGlass, LiquidFusionContainer } from '@mr-prog/liquid-glass';
+import '@mr-prog/liquid-glass/liquid-glass.css';
+
+export default function RealBackdropExample() {
+  const bgRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div className="relative min-h-screen">
+      {/* 1. Your real page content / images / gradients */}
+      <div ref={bgRef} className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-900 p-10">
+        <h1>Real Content Behind Liquid Glass</h1>
+      </div>
+
+      {/* 2. Liquid Glass refracting the real DOM content in real time */}
+      <div className="relative z-10 flex items-center justify-center pt-24">
+        <LiquidGlass mode="nav" backdrop={bgRef} />
+      </div>
+    </div>
+  );
+}
+```
+
 ---
 
 ## 🎨 Built-in Modes

@@ -1321,17 +1321,17 @@ ${js}
       }
     }
 
-    // Continuous RAF loop keeps glass in sync with the page
-    let rafId = null;
-    function renderLoop() {
-      if (glassEngine) glassEngine.render();
-      rafId = requestAnimationFrame(renderLoop);
+    // Initial crisp paint after layout settles (interactions render on-demand at 120 FPS with 0% idle GPU)
+    function scheduleRender() {
+      requestAnimationFrame(() => {
+        if (glassEngine) glassEngine.render();
+      });
     }
 
     window.addEventListener('resize', resizeDemo);
-    window.addEventListener('load', () => { resizeDemo(); renderLoop(); });
+    window.addEventListener('load', () => { resizeDemo(); scheduleRender(); });
     resizeDemo();
-    renderLoop();
+    scheduleRender();
 
     // Drag-Anywhere Physics for the whole capsule wrapper
     const wrapper = document.getElementById('capsule-wrapper');
