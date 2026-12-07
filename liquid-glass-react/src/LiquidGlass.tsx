@@ -219,6 +219,8 @@ export interface LiquidGlassProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
   /** Inner content node (used when mode === 'empty' or passed directly) */
   children?: React.ReactNode;
+  /** Enable live WebGL2 & optics diagnostic overlay badge (default false) */
+  debug?: boolean;
 }
 
 function hexToRgba(hex: string, alpha: number): string {
@@ -370,6 +372,7 @@ export const LiquidGlass = forwardRef<HTMLDivElement, LiquidGlassProps>(({
   onNextTrack,
   onPrevTrack,
   children,
+  debug = false,
   ...rest
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -418,6 +421,22 @@ export const LiquidGlass = forwardRef<HTMLDivElement, LiquidGlassProps>(({
 
   const [internalTensionX, setInternalTensionX] = useState(0);
   const [internalIsPlaying, setInternalIsPlaying] = useState(false);
+  const [webgl2Supported, setWebgl2Supported] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!debug || typeof document === 'undefined') return;
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2');
+      const ok = !!gl;
+      setWebgl2Supported(ok);
+      if (!ok) {
+        console.warn('[LiquidGlass] WebGL2 is unavailable in this browser context; falling back to CSS backdrop.');
+      }
+    } catch {
+      setWebgl2Supported(false);
+    }
+  }, [debug]);
   const isPlaying = externalIsPlaying !== undefined ? externalIsPlaying : internalIsPlaying;
   const currentTensionX = controlledTensionX !== undefined ? controlledTensionX : internalTensionX;
 
@@ -886,6 +905,29 @@ export const LiquidGlass = forwardRef<HTMLDivElement, LiquidGlassProps>(({
         >
           {renderInnerContent()}
         </div>
+
+        {/* 6. Optional Developer Diagnostic Overlay (debug={true}) */}
+        {debug && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '-24px',
+              right: '8px',
+              zIndex: 50,
+              padding: '2px 8px',
+              borderRadius: '9999px',
+              background: 'rgba(8, 10, 16, 0.90)',
+              border: '1px solid rgba(56, 189, 248, 0.45)',
+              color: '#e4e4e7',
+              fontSize: '10px',
+              fontFamily: 'ui-monospace, SFMono-Regular, monospace',
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            WebGL2:{webgl2Supported === false ? 'OFF' : 'OK'} | {mode} | n={effectiveRefraction.toFixed(2)} | bevel={effectiveBevel}px
+          </div>
+        )}
       </div>
     </>
   );

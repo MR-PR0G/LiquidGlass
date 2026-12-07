@@ -39,7 +39,7 @@ No more cloudy, flat `backdrop-filter: blur()` plastic.
 
 ---
 
-## ✨ What's New in v0.3.1
+## ✨ What's New in v0.3.2
 
 - **Molten Liquid Fusion (`<LiquidFusionContainer />`)**: Organic Young-Laplace meniscus coalescence at 28px proximity with damped harmonic jelly recoil and zero-jitter multi-touch tracking.
 - **WebGL Export Parity & Mobile Performance**: Continuous 120 FPS RAF loop, `devicePixelRatio` scaling, `gl.BLEND` compositing, Fresnel rim specular, and lightweight mobile `TopographicFlow` lines.
