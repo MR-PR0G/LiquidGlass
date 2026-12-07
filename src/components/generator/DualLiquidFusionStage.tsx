@@ -50,14 +50,14 @@ function createLiquidFusionPath(
     return { path: singlePill, isBridged: true, bridgeRatio: 1, midX, dipY: 0 };
   }
 
-  // Viscous molten glass catenoid bridge with smooth C2-like S-curve neck
-  const u = Math.pow(bridgeRatio, 1.45);
-  const blendW = Math.max(radius * 0.85, radius * (1.28 - u * 0.45));
+  // Viscous molten glass catenoid bridge with organic S-curve neck
+  const u = Math.pow(bridgeRatio, 1.35);
+  const blendW = Math.max(radius * 0.90, radius * (1.32 - u * 0.42));
   const pTopLeft = Math.max(aLeft + radius, aRight - blendW);
   const pTopRight = Math.min(bRight - radius, bLeft + blendW);
 
   // Smooth concave waist that thins gracefully into a filament before pinch-off
-  const dipY = Math.max(0, radius * Math.pow(1 - u, 1.55) * 0.92);
+  const dipY = Math.max(0, radius * Math.pow(1 - u, 1.45) * 0.94);
 
   const spanLeft = Math.max(1, midX - pTopLeft);
   const spanRight = Math.max(1, pTopRight - midX);
@@ -66,8 +66,8 @@ function createLiquidFusionPath(
   d += `L ${pTopLeft} 0 `;
 
   // Top hyperbolic meniscus bridge
-  d += `C ${pTopLeft + spanLeft * 0.52} 0, ${midX - spanLeft * 0.30} ${dipY}, ${midX} ${dipY} `;
-  d += `C ${midX + spanRight * 0.30} ${dipY}, ${pTopRight - spanRight * 0.52} 0, ${pTopRight} 0 `;
+  d += `C ${pTopLeft + spanLeft * 0.56} 0, ${midX - spanLeft * 0.28} ${dipY}, ${midX} ${dipY} `;
+  d += `C ${midX + spanRight * 0.28} ${dipY}, ${pTopRight - spanRight * 0.56} 0, ${pTopRight} 0 `;
 
   // Right capsule outer cap
   d += `L ${bRight - radius} 0 `;
@@ -77,8 +77,8 @@ function createLiquidFusionPath(
   d += `L ${pTopRight} ${boxH} `;
 
   // Bottom hyperbolic meniscus bridge
-  d += `C ${pTopRight - spanRight * 0.52} ${boxH}, ${midX + spanRight * 0.30} ${boxH - dipY}, ${midX} ${boxH - dipY} `;
-  d += `C ${midX - spanLeft * 0.30} ${boxH - dipY}, ${pTopLeft + spanLeft * 0.52} ${boxH}, ${pTopLeft} ${boxH} `;
+  d += `C ${pTopRight - spanRight * 0.56} ${boxH}, ${midX + spanRight * 0.28} ${boxH - dipY}, ${midX} ${boxH - dipY} `;
+  d += `C ${midX - spanLeft * 0.28} ${boxH - dipY}, ${pTopLeft + spanLeft * 0.56} ${boxH}, ${pTopLeft} ${boxH} `;
 
   // Left capsule outer cap
   d += `L ${aLeft + radius} ${boxH} `;
@@ -179,10 +179,18 @@ export const DualLiquidFusionStage: React.FC<DualLiquidFusionStageProps> = ({
     threshold
   );
 
-  // Only wobble the capsule that was actually moved when crossing the fusion threshold
+  // Trigger realistic surface-tension recoil ONLY at the moment of coalescence or pinch-off
   useEffect(() => {
     if (isBridged !== wasBridgedRef.current) {
-      triggerBoxWobble(lastMovedRef.current, isBridged ? 0.055 : 0.085);
+      const primary = lastMovedRef.current;
+      const secondary = primary === 'a' ? 'b' : 'a';
+      if (isBridged) {
+        triggerBoxWobble(primary, 0.085);
+        triggerBoxWobble(secondary, 0.035);
+      } else {
+        triggerBoxWobble(primary, 0.115);
+        triggerBoxWobble(secondary, 0.045);
+      }
       wasBridgedRef.current = isBridged;
     }
   }, [isBridged]);
